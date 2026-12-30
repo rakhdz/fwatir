@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>فواتير</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        almarai: ['Almarai', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Almarai', sans-serif;
+            overflow-x: hidden;
+        }
+        .full-bleed {
+            width: 100%;
+            margin-left: 0;
+            margin-right: 0;
+            border-left: none !important;
+            border-right: none !important;
+        }
+        /* وميض أحمر سريع قبل يومين من انتهاء الصلاحية */
+        .expiry-urgent-blink {
+            animation: urgentBlink 0.55s ease-in-out infinite !important;
+            color: #dc2626 !important;
+            background-color: rgba(254, 202, 202, 0.55) !important;
+            border-radius: 0.5rem;
+            padding: 2px 8px;
+        }
+        .dark .expiry-urgent-blink {
+            color: #f87171 !important;
+            background-color: rgba(153, 27, 27, 0.45) !important;
+        }
+        @keyframes urgentBlink {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.35; transform: scale(1.03); }
+        }
+        .typing-cursor::after {
+            content: '●';
+            display: inline-block;
+            margin-right: 4px;
+            color: #10b981;
+            animation: blink 0.8s infinite;
+            font-size: 0.85em;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        /* ألوان الملاحظات */
+        .note-white { background-color: #ffffff; color: #0f172a; }
+        .dark .note-white { background-color: #0f172a; color: #f8fafc; }
+        .note-yellow { background-color: #fef08a; color: #1e293b; }
+        .note-crimson { background-color: #7f1d1d; color: #ffffff; }
+        .note-green { background-color: #14532d; color: #ffffff; }
+        .note-copy {
+            line-height: 1.5 !important;
+            text-align: justify !important;
+            text-justify: inter-word !important;
+            text-align-last: right;
+            overflow-wrap: break-word;
+            word-break: normal;
+        }
+        /* أيقونات CSS جميلة داخل بطاقات الحسابات */
+        .finance-icon-badge {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            margin-bottom: 4px;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 6px 14px -6px rgba(0,0,0,0.2);
+            transition: transform 0.25s ease;
+        }
+        .finance-card-donation:hover .finance-icon-badge,
+        .finance-card-expenses:hover .finance-icon-badge,
+        .finance-card-remaining:hover .finance-icon-badge,
+        .finance-card-excess:hover .finance-icon-badge {
+            transform: translateY(-2px) scale(1.08);
+        }
+        /* شريط + فوق الصورة الأولى */
+        .top-note-plus-bar {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 14px;
+            background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, rgba(148, 163, 184, 0.08) 100%);
+            border-bottom: 1px dashed rgba(16, 185, 129, 0.35);
+        }
+        .dark .top-note-plus-bar {
+            background: linear-gradient(180deg, rgba(16, 185, 129, 0.14) 0%, rgba(15, 23, 42, 0.55) 100%);
+            border-bottom-color: rgba(52, 211, 153, 0.28);
+        }
+        .top-note-plus-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 9999px;
+            background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 800;
+            box-shadow: 0 8px 18px -8px rgba(5, 150, 105, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+        }
+        .top-note-plus-btn:hover { transform: translateY(-1px) scale(1.06); }
+        .top-note-plus-btn:active { transform: scale(0.92); }
+        /* ألوان بطاقات الحسابات */
+        .finance-panel { background: linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%); }
+        .dark .finance-panel { background: linear-gradient(180deg, #0f172a 0%, #111827 100%); }
+        .finance-card-donation {
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+            border: 1px solid rgba(16, 185, 129, 0.28);
+            box-shadow: 0 8px 20px -12px rgba(5, 150, 105, 0.35);
+        }
+        .dark .finance-card-donation {
+            background: linear-gradient(135deg, rgba(6, 78, 59, 0.72) 0%, rgba(15, 23, 42, 0.95) 100%);
+            border-color: rgba(52, 211, 153, 0.3);
+        }
+        .finance-card-expenses {
+            background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+            border: 1px solid rgba(244, 63, 94, 0.28);
+            box-shadow: 0 8px 20px -12px rgba(225, 29, 72, 0.32);
+        }
+        .dark .finance-card-expenses {
+            background: linear-gradient(135deg, rgba(136, 19, 55, 0.65) 0%, rgba(15, 23, 42, 0.95) 100%);
+            border-color: rgba(251, 113, 133, 0.3);
+        }
+        .finance-card-remaining {
+            background: linear-gradient(135deg, #047857 0%, #0f766e 55%, #0369a1 100%);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            box-shadow: 0 12px 24px -10px rgba(4, 120, 87, 0.5);
+        }
+        .dark .finance-card-remaining {
+            background: linear-gradient(135deg, #065f46 0%, #115e59 55%, #075985 100%);
+            border-color: rgba(167, 243, 208, 0.24);
+        }
+        .finance-card-excess {
+            background: linear-gradient(135deg, #b91c1c 0%, #dc2626 55%, #991b1b 100%);
+            border: 1px solid rgba(254, 202, 202, 0.35);
+            box-shadow: 0 12px 24px -10px rgba(220, 38, 38, 0.55);
+        }
+        .dark .finance-card-excess {
+            background: linear-gradient(135deg, #991b1b 0%, #7f1d1d 55%, #450a0a 100%);
+            border-color: rgba(252, 165, 165, 0.3);
+        }
+        .preview-theme-toggle {
+            position: fixed;
+            top: 68px;
+            left: 14px;
+            z-index: 45;
+            display: inline-flex;
+            transition: top 0.25s cubic-bezier(0.22, 1, 0.36, 1), transform 0.25s ease;
+        }
+        .preview-active .preview-theme-toggle { top: 14px; display: inline-flex; }
+        .preview-active .note-plus-bar,
+        .preview-active .top-note-plus-bar,
+        .preview-active .summary-plus-bar { display: none !important; }
+        .capturing-clean .preview-theme-toggle,
+        .capturing-clean .bottom-actions-bar,
+        .capturing-clean #main-header,
+        .capturing-clean #control-panel,
+        .capturing-clean .note-plus-bar,
+        .capturing-clean .top-note-plus-bar,
+        .capturing-clean .summary-plus-bar { display: none !important; }
+        .preview-pinch-img {
+            touch-action: pan-y;
+            transition: transform 0.08s ease-out;
+            transform-origin: center center;
+            will-change: transform;
+            z-index: 5;
+        }
+        .preview-pinch-img.pinching { touch-action: none; z-index: 35; position: relative; }
+        .theme-circle-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 9999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, color 0.2s ease;
+        }
+        .theme-circle-btn:active { transform: scale(0.9); }
+        .dual-orb-icon {
+            width: 18px;
+            height: 18px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #0f172a 50%, #fbbf24 50%);
+            box-shadow: inset 0 0 0 1.5px rgba(148, 163, 184, 0.55);
+            transition: background 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .theme-circle-btn.shift-to-night .dual-orb-icon {
+            background: linear-gradient(90deg, #020617 90%, #fde047 90%);
+            transform: rotate(-18deg) scale(1.12);
+        }
+        .theme-circle-btn.shift-to-day .dual-orb-icon {
+            background: linear-gradient(90deg, #0f172a 10%, #fbbf24 10%);
+            transform: rotate(18deg) scale(1.12);
+        }
+        /* شريط أزرار المشاركة والنسخ وحفظ الصورة (أيقونات فقط) */
+        .bottom-actions-bar {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            padding: 26px 16px 34px;
+            background: transparent;
+        }
+        .preview-active .bottom-actions-bar { display: flex; }
+        .pro-action-btn {
+            --ring-color: rgba(16, 185, 129, 0.45);
+            width: 68px;
+            height: 68px;
+            border-radius: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            overflow: hidden;
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+        }
+        .pro-action-btn::before {
+            content: '';
+            position: absolute;
+            inset: -50%;
+            background: conic-gradient(from 0deg, transparent, rgba(255, 255, 255, 0.35), transparent 55%);
+            opacity: 0;
+            transition: opacity 0.35s ease;
+            animation: spinHalo 4.5s linear infinite;
+        }
+        .pro-action-btn::after {
+            content: '';
+            position: absolute;
+            inset: 2px;
+            border-radius: 22px;
+            background: inherit;
+            z-index: 0;
+        }
+        .pro-action-btn svg {
+            position: relative;
+            z-index: 1;
+            width: 26px;
+            height: 26px;
+            color: #ffffff;
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .pro-action-btn.share-pro {
+            --ring-color: rgba(56, 189, 248, 0.55);
+            background: linear-gradient(135deg, #0284c7 0%, #2563eb 55%, #4f46e5 100%);
+            box-shadow: 0 18px 36px -10px rgba(37, 99, 235, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        }
+        .pro-action-btn.copy-pro {
+            --ring-color: rgba(168, 85, 247, 0.55);
+            background: linear-gradient(135deg, #7c3aed 0%, #9333ea 55%, #6366f1 100%);
+            box-shadow: 0 18px 36px -10px rgba(124, 58, 237, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        }
+        .pro-action-btn.save-pro {
+            --ring-color: rgba(52, 211, 153, 0.55);
+            background: linear-gradient(135deg, #059669 0%, #10b981 55%, #0d9488 100%);
+            box-shadow: 0 18px 36px -10px rgba(5, 150, 105, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        }
+        .pro-action-btn:hover {
+            transform: translateY(-4px) scale(1.04);
+            border-color: rgba(255, 255, 255, 0.65);
+            box-shadow: 0 24px 44px -10px var(--ring-color), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        }
+        .pro-action-btn:hover::before { opacity: 1; }
+        .pro-action-btn:hover svg { transform: scale(1.1); }
+        .pro-action-btn:active { transform: scale(0.88) rotate(-3deg); }
+        .pro-action-btn.btn-busy { pointer-events: none; opacity: 0.85; }
+        .pro-action-btn.btn-busy svg { animation: spinIcon 0.9s linear infinite; }
+        .pro-action-btn.action-btn-pulse { animation: proPop 0.52s cubic-bezier(0.22, 1, 0.36, 1); }
+        @keyframes spinHalo { to { transform: rotate(360deg); } }
+        @keyframes spinIcon { to { transform: rotate(360deg); } }
+        @keyframes proPop {
+            0% { transform: scale(1); }
+            30% { transform: scale(0.84) rotate(-6deg); }
+            68% { transform: scale(1.14) rotate(4deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        /* علامة صح متحركة */
+        .check-burst {
+            position: fixed;
+            inset: 0;
+            z-index: 80;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+        .check-burst.show { opacity: 1; }
+        .check-circle {
+            width: 92px;
+            height: 92px;
+            border-radius: 9999px;
+            background: rgba(16, 185, 129, 0.95);
+            box-shadow: 0 20px 50px rgba(16, 185, 129, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform: scale(0.5);
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .check-burst.show .check-circle { transform: scale(1); }
+        .check-tick {
+            width: 38px;
+            height: 20px;
+            border-left: 6px solid #ffffff;
+            border-bottom: 6px solid #ffffff;
+            transform: rotate(-45deg) translate(3px, -4px);
+        }
+        .draggable-block { touch-action: pan-y; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .dragging-active { z-index: 30; box-shadow: 0 18px 36px rgba(0, 0, 0, 0.22); transform: scale(1.02); }
+        #zoom-container { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+        #zoom-container:active { cursor: grabbing; }
+        #zoomed-img { transition: transform 0.06s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform; }
+        .zoom-mass-bar { height: 6px; border-radius: 9999px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+        .zoom-mass-fill { height: 100%; border-radius: 9999px; background: linear-gradient(90deg, #10b981, #38bdf8, #f59e0b); transition: width 0.1s ease-out; }
+        #float-stage { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+        #float-stage:active { cursor: grabbing; }
+        #float-card { will-change: transform; transition: transform 0.05s linear; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300">
+
+    <!-- شريط التحكم العلوي -->
+    <header id="main-header" class="sticky top-0 z-40 w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-3 py-2.5">
+        <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+                <button type="button" onclick="openArchiveModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs sm:text-sm font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                    <i class="fas fa-folder-open text-emerald-600 dark:text-emerald-400"></i>
+                    <span>السجل</span>
+                    <span id="archive-count-badge" class="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-mono">0</span>
+                </button>
+                <button type="button" onclick="openViewersModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs sm:text-sm font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="من فتح الرابط">
+                    <i class="fas fa-eye text-sky-600 dark:text-sky-400"></i>
+                    <span id="viewers-count-badge">0</span>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <button type="button" onclick="startNewInvoice()" class="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="فاتورة جديدة">
+                    <i class="fas fa-plus"></i>
+                </button>
+                <button type="button" onclick="saveCurrentInvoice()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-bold hover:bg-emerald-700 transition">
+                    <i class="fas fa-save"></i>
+                    <span>حفظ</span>
+                </button>
+                <button id="btn-toggle-preview" type="button" onclick="togglePreviewMode()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs sm:text-sm font-extrabold hover:bg-amber-400 transition">
+                    <i class="fas fa-eye"></i>
+                    <span id="preview-btn-text">معاينة</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- لوحة التحكم العادية -->
+    <section id="control-panel" class="max-w-3xl mx-auto px-4 pt-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                <h1 class="text-xl sm:text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
+                    <i class="fas fa-hand-holding-heart text-emerald-500"></i>
+                    <span>جمعية رعاية الأيتام الخيرية</span>
+                </h1>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-mono font-bold text-slate-500 dark:text-slate-400" dir="ltr">#<span id="invoice-number">------</span></span>
+                    <button type="button" onclick="openViewersModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300 text-xs font-bold" title="من فتح الرابط">
+                        <i class="fas fa-eye text-[11px]"></i>
+                        <span id="inline-viewers-count">0</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- التحكم بمدة صلاحية الرابط + العد التنازلي المباشر -->
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl">
+                <span class="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                    <i class="fas fa-hourglass-half text-amber-500"></i>
+                    <span>مدة صلاحية الرابط:</span>
+                </span>
+                <div class="flex flex-wrap gap-1.5" id="expiry-pills">
+                    <button type="button" data-expiry="day" onclick="setExpiry('day')" class="expiry-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 transition">يوم</button>
+                    <button type="button" data-expiry="week" onclick="setExpiry('week')" class="expiry-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 transition">أسبوع</button>
+                    <button type="button" data-expiry="month" onclick="setExpiry('month')" class="expiry-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 transition">شهر</button>
+                    <button type="button" data-expiry="year" onclick="setExpiry('year')" class="expiry-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 transition">عام</button>
+                    <button type="button" data-expiry="forever" onclick="setExpiry('forever')" class="expiry-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white transition">دائم</button>
+                </div>
+                <div class="w-full flex items-center justify-between pt-1">
+                    <span class="text-[11px] text-slate-500 dark:text-slate-400 font-bold">العد التنازلي:</span>
+                    <span id="expiry-countdown" class="text-xs font-mono text-emerald-700 dark:text-emerald-400 font-extrabold transition-all" dir="ltr">صلاحية دائمة</span>
+                </div>
+            </div>
+
+            <!-- رقم هاتف للحفظ مع الفاتورة -->
+            <div>
+                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1.5">
+                    <i class="fas fa-phone-alt text-emerald-600"></i>
+                    <span>رقم الهاتف (يُحفظ مع الفاتورة)</span>
+                </label>
+                <input id="phone-input" type="tel" dir="ltr"
+                    class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-bold text-right focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    placeholder="06xxxxxxxx">
+            </div>
+
+            <!-- زر إضافة الصور -->
+            <label class="flex flex-col items-center justify-center w-full py-5 border-2 border-dashed border-emerald-500/60 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/20 cursor-pointer hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition">
+                <i class="fas fa-images text-2xl text-emerald-600 dark:text-emerald-400 mb-1.5"></i>
+                <span class="text-sm font-extrabold text-emerald-800 dark:text-emerald-300">إضافة الصور</span>
+                <input id="image-upload" type="file" accept="image/*" multiple class="hidden" onchange="handleImageUpload(event)">
+            </label>
+
+            <!-- حقول الحسابات (مصفّرة افتراضياً) -->
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1.5">
+                        <i class="fas fa-history text-teal-600"></i>
+                        <span>المتبقي من التبرع السابق (اختياري)</span>
+                    </label>
+                    <input id="prev-remaining-input" type="number" min="0" value="" oninput="calculateFinancials()"
+                        class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white text-base font-extrabold focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        placeholder="اتركه فارغًا لإخفائه">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1.5">
+                            <i class="fas fa-arrow-down text-emerald-600"></i>
+                            <span>التبرع الرئيسي</span>
+                        </label>
+                        <input id="donation-input" type="number" min="0" value="" oninput="calculateFinancials()"
+                            class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white text-base font-extrabold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                            placeholder="0">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1.5">
+                            <i class="fas fa-arrow-up text-rose-600"></i>
+                            <span>المصاريف</span>
+                        </label>
+                        <input id="expenses-input" type="number" min="0" value="" oninput="calculateFinancials()"
+                            class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white text-base font-extrabold focus:outline-none focus:ring-2 focus:ring-rose-500"
+                            placeholder="0">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="w-full max-w-3xl mx-auto p-0 sm:py-5 sm:px-4">
+        <div id="invoice-area" class="full-bleed bg-white dark:bg-slate-900 sm:rounded-2xl overflow-hidden">
+
+            <!-- رسالة انتهاء صلاحية الرابط -->
+            <div id="expired-banner" class="hidden p-8 text-center bg-rose-950 text-white">
+                <i class="fas fa-clock text-4xl text-rose-300 mb-3 animate-pulse"></i>
+                <p class="text-xl font-extrabold">انتهت صلاحية هذا الرابط</p>
+            </div>
+
+            <!-- كتل الصور والملاحظات القابلة للترتيب بالسحب -->
+            <div id="blocks-container" class="w-full flex flex-col"></div>
+
+            <!-- الحسابات (تختفي تلقائياً إذا لم يُكتب أي رقم) -->
+            <div id="financials-section" onclick="openFloatingFinancials()" class="finance-panel w-full px-4 py-6 cursor-pointer transition hidden">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div id="card-donation" class="finance-card-donation p-4 rounded-xl flex flex-col items-center justify-center text-center gap-1 min-h-[132px]">
+                        <span class="finance-icon-badge bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">
+                            <i class="fas fa-arrow-down"></i>
+                        </span>
+                        <div id="stat-prev-remaining-wrap" class="hidden text-xs font-extrabold text-emerald-900/85 dark:text-emerald-200/90 flex items-center justify-center gap-1" dir="rtl">
+                            <i class="fas fa-plus-circle text-[10px]"></i>
+                            <span>متبقي سابق:</span>
+                            <span id="stat-prev-remaining" class="font-mono font-black" dir="ltr">0</span>
+                            <span>دج</span>
+                        </div>
+                        <span class="text-sm font-extrabold text-emerald-900 dark:text-emerald-200">التبرع الرئيسي</span>
+                        <div class="text-5xl sm:text-6xl font-black text-emerald-700 dark:text-emerald-300 font-mono tracking-tight flex items-baseline justify-center gap-1.5" style="font-weight: 900; -webkit-text-stroke: 0.8px currentColor;" dir="rtl">
+                            <span id="stat-donation" class="animated-number font-mono" dir="ltr" data-target="0">0</span>
+                            <span class="text-lg sm:text-xl font-almarai">دج</span>
+                        </div>
+                    </div>
+                    <div id="card-expenses" class="finance-card-expenses p-4 rounded-xl flex flex-col items-center justify-center text-center gap-1.5 min-h-[132px]">
+                        <span class="finance-icon-badge bg-rose-500/20 text-rose-700 dark:text-rose-300">
+                            <i class="fas fa-arrow-up"></i>
+                        </span>
+                        <span class="text-sm font-extrabold text-rose-900 dark:text-rose-200">المصاريف</span>
+                        <div class="text-5xl sm:text-6xl font-black text-rose-700 dark:text-rose-300 font-mono tracking-tight flex items-baseline justify-center gap-1.5" style="font-weight: 900; -webkit-text-stroke: 0.8px currentColor;" dir="rtl">
+                            <span id="stat-expenses" class="animated-number font-mono" dir="ltr" data-target="0">0</span>
+                            <span class="text-lg sm:text-xl font-almarai">دج</span>
+                        </div>
+                    </div>
+                    <div id="stat-remaining-card" class="finance-card-remaining text-white p-4 rounded-xl flex flex-col items-center justify-center text-center gap-1.5 min-h-[132px] transition-colors duration-300">
+                        <span id="stat-remaining-icon" class="finance-icon-badge bg-white/20 text-white">
+                            <i class="fas fa-wallet"></i>
+                        </span>
+                        <span id="stat-remaining-label" class="text-sm font-extrabold text-emerald-50">المتبقي</span>
+                        <div class="text-5xl sm:text-6xl font-black font-mono tracking-tight flex items-baseline justify-center gap-1.5" style="font-weight: 900; -webkit-text-stroke: 0.8px currentColor;" dir="rtl">
+                            <span id="stat-remaining" class="animated-number font-mono" dir="ltr" data-target="0">0</span>
+                            <span class="text-lg sm:text-xl font-almarai">دج</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- علامة + تحت الحسابات لفتح/إخفاء ملاحظة الحسابات -->
+                <div class="summary-plus-bar flex items-center justify-center pt-3" onclick="event.stopPropagation()" data-html2canvas-ignore="true">
+                    <button type="button" onclick="toggleSummaryNoteBox()" class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-sm hover:bg-emerald-700 active:scale-90 transition" title="ملاحظة الحسابات">
+                        <i id="summary-plus-icon" class="fas fa-plus text-xs"></i>
+                    </button>
+                </div>
+
+                <!-- صندوق تحرير ملاحظة الحسابات -->
+                <div id="summary-note-editor" onclick="event.stopPropagation()" data-html2canvas-ignore="true" class="hidden mt-3 p-4 rounded-xl note-white border border-slate-200/70 dark:border-slate-700">
+                    <div class="flex items-center justify-between mb-2 gap-2">
+                        <div class="flex items-center gap-2" id="summary-note-colors">
+                            <button type="button" onclick="setSummaryNoteColor('white')" class="w-7 h-7 rounded-full bg-white border-2 border-emerald-600 summary-color-btn transition" data-color="white" aria-label="أبيض"></button>
+                            <button type="button" onclick="setSummaryNoteColor('yellow')" class="w-7 h-7 rounded-full bg-yellow-300 border-2 border-slate-300 summary-color-btn transition" data-color="yellow" aria-label="أصفر"></button>
+                            <button type="button" onclick="setSummaryNoteColor('crimson')" class="w-7 h-7 rounded-full bg-red-900 border-2 border-slate-300 summary-color-btn transition" data-color="crimson" aria-label="أحمر قاتم"></button>
+                            <button type="button" onclick="setSummaryNoteColor('green')" class="w-7 h-7 rounded-full bg-green-900 border-2 border-slate-300 summary-color-btn transition" data-color="green" aria-label="أخضر"></button>
+                        </div>
+                    </div>
+                    <textarea id="summary-note-input" rows="2" oninput="syncSummaryNoteToSheet()"
+                        class="note-copy w-full bg-transparent text-base sm:text-lg font-bold focus:outline-none resize-none"
+                        placeholder="اكتب ملاحظة تحت الحسابات (أو اتركها فارغة لتختفي في المعاينة)..."></textarea>
+                </div>
+
+                <!-- الملاحظة المضافة أسفل الحسابات -->
+                <div id="summary-note-preview" onclick="event.stopPropagation(); openFloatingSummaryNote()" class="hidden mt-4 py-6 px-6 rounded-xl note-white">
+                    <p id="summary-note-text" class="animated-text note-copy text-xl sm:text-2xl font-black" style="font-weight: 900; -webkit-text-stroke: 0.4px currentColor;"></p>
+                </div>
+            </div>
+
+            <!-- أزرار: مشاركة + نسخ الرابط (أيقونة فقط) + حفظ الصورة -->
+            <div class="bottom-actions-bar" data-html2canvas-ignore="true">
+                <button id="btn-share-action" type="button" onclick="shareInvoice()" class="pro-action-btn share-pro" aria-label="مشاركة" title="مشاركة">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="18" cy="5" r="3"></circle>
+                        <circle cx="6" cy="12" r="3"></circle>
+                        <circle cx="18" cy="19" r="3"></circle>
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                    </svg>
+                </button>
+                <button id="btn-copy-action" type="button" onclick="copyShareLinkWithFeedback()" data-share-url="" class="pro-action-btn copy-pro" aria-label="نسخ الرابط" title="نسخ الرابط">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                </button>
+                <button id="btn-save-action" type="button" onclick="downloadInvoiceImage()" class="pro-action-btn save-pro" aria-label="حفظ الصورة" title="حفظ الصورة">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3v12"></path>
+                        <path d="m7 10 5 5 5-5"></path>
+                        <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- زر تبديل الوضع الليلي/النهاري -->
+    <button type="button" onclick="toggleTheme()" data-html2canvas-ignore="true" class="preview-theme-toggle theme-circle-btn bg-white/90 dark:bg-slate-900/90 shadow-lg backdrop-blur" aria-label="المظهر">
+        <span class="dual-orb-icon" aria-hidden="true"></span>
+    </button>
+
+    <!-- علامة صح متحركة -->
+    <div id="check-burst" class="check-burst">
+        <div class="check-circle"><div class="check-tick"></div></div>
+    </div>
+
+    <!-- نافذة التركيز العائمة -->
+    <div id="float-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex flex-col">
+        <div class="flex items-center justify-between px-4 py-3 bg-black/60 text-white z-10 border-b border-white/10">
+            <button type="button" onclick="resetFloatPosition()" class="px-3 h-9 rounded-full bg-white/15 hover:bg-white/25 text-xs font-bold">توسيط</button>
+            <span id="float-modal-title" class="text-sm font-extrabold">عرض قابل للتحريك</span>
+            <button type="button" onclick="closeFloatModal()" class="w-9 h-9 rounded-full bg-rose-600 hover:bg-rose-700 flex items-center justify-center"><i class="fas fa-times"></i></button>
+        </div>
+        <div id="float-stage" class="flex-1 relative overflow-hidden flex items-center justify-center p-4">
+            <div id="float-card" class="w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden"></div>
+        </div>
+    </div>
+
+    <!-- نافذة التكبير -->
+    <div id="zoom-modal" class="fixed inset-0 z-50 hidden bg-black/95 flex flex-col">
+        <div class="flex items-center justify-between px-4 py-3 bg-black/80 text-white z-10 border-b border-white/10">
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="adjustZoom(0.6)" class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center"><i class="fas fa-plus"></i></button>
+                <button type="button" onclick="adjustZoom(-0.6)" class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center"><i class="fas fa-minus"></i></button>
+                <button type="button" onclick="resetZoom()" class="px-3 h-10 rounded-full bg-white/15 hover:bg-white/25 text-xs font-bold">1x</button>
+            </div>
+            <div class="hidden sm:flex flex-col w-48 gap-1">
+                <div class="flex items-center justify-between text-[11px] font-mono text-slate-200" dir="ltr">
+                    <span id="zoom-mass-label">MASS: 1.00x</span>
+                    <span id="zoom-percent-label">100%</span>
+                </div>
+                <div class="zoom-mass-bar"><div id="zoom-mass-fill" class="zoom-mass-fill" style="width: 12%;"></div></div>
+            </div>
+            <button type="button" onclick="closeZoomModal()" class="w-10 h-10 rounded-full bg-rose-600 hover:bg-rose-700 flex items-center justify-center text-lg"><i class="fas fa-times"></i></button>
+        </div>
+        <div id="zoom-container" class="flex-1 relative overflow-hidden flex items-center justify-center w-full h-full">
+            <img id="zoomed-img" src="" alt="" class="max-w-full max-h-full object-contain origin-center" draggable="false">
+        </div>
+        <div class="sm:hidden px-4 py-2.5 bg-black/80 border-t border-white/10 text-white flex items-center gap-3">
+            <span id="zoom-mass-label-mobile" class="text-[11px] font-mono text-emerald-300 shrink-0" dir="ltr">1.00x</span>
+            <div class="zoom-mass-bar flex-1"><div id="zoom-mass-fill-mobile" class="zoom-mass-fill" style="width: 12%;"></div></div>
+            <span id="zoom-coord-label" class="text-[10px] font-mono text-slate-400 shrink-0" dir="ltr">X:0 Y:0</span>
+        </div>
+    </div>
+
+    <!-- نافذة سجل الفواتير -->
+    <div id="archive-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i class="fas fa-archive text-emerald-600"></i>
+                    <span>السجل والفواتير المحفوظة</span>
+                </h3>
+                <button type="button" onclick="closeArchiveModal()" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="px-4 pt-3">
+                <input id="archive-search-input" type="search" oninput="renderArchiveList()"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    placeholder="ابحث برقم الفاتورة أو الهاتف أو المنطقة...">
+            </div>
+            <div id="archive-list" class="p-4 overflow-y-auto flex-1 space-y-3"></div>
+        </div>
+    </div>
+
+    <!-- نافذة سجل المعاينة -->
+    <div id="viewers-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl max-h-[80vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">من فتح الرابط (<span id="viewers-modal-code" class="font-mono" dir="ltr"></span>)</h3>
+                <button type="button" onclick="closeViewersModal()" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="viewers-list" class="p-4 overflow-y-auto flex-1 space-y-2.5"></div>
+        </div>
+    </div>
+
+    <script>
+        // رابط تطبيق الويب (Web App URL) المدمج للربط التلقائي مع Google Sheets
+        const GOOGLE_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbx-lGqsiOG69Df4sClEXTAwZ3BcpWDd_1KHYT09JOOZhZMUPhdulLxaPMEq6TK3srzl/exec";
+
+        const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000;
+        let isPreviewMode = false;
+        let isCapturingCleanImage = false;
+        let currentExpiry = 'forever';
+        let expiryStartedAt = null;
+        let expiryDeadline = null;
+        let countdownTimer = null;
+        let currentInvoiceNumber = generateInvoiceNumber();
+        let scrollObserver = null;
+        let summaryNoteColor = 'white';
+        let summaryNoteOpen = false;
+        let blocks = [];
+
+        const SHARE_SVG_HTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>`;
+        const COPY_SVG_HTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`;
+        const SAVE_SVG_HTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path></svg>`;
+        const BUSY_SVG_HTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.22-8.56"></path></svg>`;
+
+        function generateInvoiceNumber() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+            return code;
+        }
+
+        function escapeAttr(str) {
+            return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function getNoteColorClass(color) {
+            if (color === 'yellow') return 'note-yellow';
+            if (color === 'crimson') return 'note-crimson';
+            if (color === 'green') return 'note-green';
+            return 'note-white';
+        }
+
+        // إرسال البيانات إلى Google Sheets بشكل غير متزامن لا يبطئ الواجهة
+        function syncToGoogleSheet(payload) {
+            if (!GOOGLE_SHEET_WEBHOOK_URL) return;
+            try {
+                fetch(GOOGLE_SHEET_WEBHOOK_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                }).catch(() => {});
+            } catch (_) {}
+        }
+
+        // ضغط الصورة بذكاء قبل إضافتها لتجنب تعليق المتصفح أو امتلاء التخزين
+        function compressImageDataUrl(dataUrl, maxWidth = 1000, quality = 0.72) {
+            return new Promise((resolve) => {
+                try {
+                    const img = new Image();
+                    img.onload = () => {
+                        try {
+                            const canvas = document.createElement('canvas');
+                            let w = img.naturalWidth || img.width || maxWidth;
+                            let h = img.naturalHeight || img.height || maxWidth;
+                            if (w > maxWidth) {
+                                h = Math.round((h * maxWidth) / w);
+                                w = maxWidth;
+                            }
+                            canvas.width = w;
+                            canvas.height = h;
+                            const ctx = canvas.getContext('2d');
+                            if (!ctx) return resolve(dataUrl);
+                            ctx.drawImage(img, 0, 0, w, h);
+                            resolve(canvas.toDataURL('image/jpeg', quality));
+                        } catch (_) {
+                            resolve(dataUrl);
+                        }
+                    };
+                    img.onerror = () => resolve(dataUrl);
+                    img.src = dataUrl;
+                } catch (_) {
+                    resolve(dataUrl);
+                }
+            });
+        }
+
+        // جلب بيانات الفاتورة الكاملة (بما في ذلك أكثر من 30 صورة) من Google Sheets/Drive عبر الرابط القصير
+        async function fetchInvoiceFromCloud(invoiceCode) {
+            if (!GOOGLE_SHEET_WEBHOOK_URL || !invoiceCode) return null;
+            try {
+                const res = await fetch(`${GOOGLE_SHEET_WEBHOOK_URL}?action=get&number=${encodeURIComponent(invoiceCode)}`);
+                if (!res.ok) return null;
+                const data = await res.json();
+                if (data && data.status === 'ok' && data.invoice) return data.invoice;
+            } catch (_) {}
+            return null;
+        }
+
+        function updateCountdownDisplay() {
+            const label = document.getElementById('expiry-countdown');
+            const banner = document.getElementById('expired-banner');
+            if (!label) return;
+            if (countdownTimer) clearInterval(countdownTimer);
+
+            label.classList.remove('expiry-urgent-blink');
+            if (currentExpiry === 'forever' || !expiryDeadline) {
+                label.textContent = 'صلاحية دائمة';
+                if (banner) banner.classList.add('hidden');
+                return;
+            }
+
+            const tick = () => {
+                const rem = expiryDeadline - Date.now();
+                if (rem <= 0) {
+                    label.textContent = '00d : 00h : 00m : 00s (انتهت)';
+                    label.classList.add('expiry-urgent-blink');
+                    if (banner) banner.classList.remove('hidden');
+                    clearInterval(countdownTimer);
+                    return;
+                }
+                if (banner) banner.classList.add('hidden');
+                // تفعيل الوميض الأحمر السريع قبل يومين من انتهاء الصلاحية
+                if (rem <= TWO_DAYS_MS) {
+                    label.classList.add('expiry-urgent-blink');
+                } else {
+                    label.classList.remove('expiry-urgent-blink');
+                }
+                const d = Math.floor(rem / 86400000);
+                const h = Math.floor((rem % 86400000) / 3600000);
+                const m = Math.floor((rem % 3600000) / 60000);
+                const s = Math.floor((rem % 60000) / 1000);
+                label.textContent = `${d}d : ${String(h).padStart(2, '0')}h : ${String(m).padStart(2, '0')}m : ${String(s).padStart(2, '0')}s`;
+            };
+            tick();
+            countdownTimer = setInterval(tick, 1000);
+        }
+
+        function triggerCheckBurst() {
+            const burst = document.getElementById('check-burst');
+            burst.classList.add('show');
+            setTimeout(() => burst.classList.remove('show'), 800);
+        }
+
+        function setExpiry(mode, skipSave = false) {
+            currentExpiry = mode;
+            document.querySelectorAll('.expiry-btn').forEach(btn => {
+                if (btn.dataset.expiry === mode) {
+                    btn.className = 'expiry-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white transition';
+                } else {
+                    btn.className = 'expiry-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 transition';
+                }
+            });
+            if (mode === 'forever') {
+                expiryStartedAt = null;
+                expiryDeadline = null;
+            } else {
+                expiryStartedAt = Date.now();
+                expiryDeadline = computeDeadline(mode, expiryStartedAt);
+            }
+            updateCountdownDisplay();
+            if (!skipSave) saveCurrentInvoice(true);
+        }
+
+        function handleImageUpload(event) {
+            const inputEl = event && event.target ? event.target : document.getElementById('image-upload');
+            const files = Array.from((inputEl && inputEl.files) || []);
+            if (!files.length) return;
+
+            let pending = files.length;
+            const newBlocks = [];
+
+            const finalizeBatch = () => {
+                pending--;
+                if (pending === 0) {
+                    newBlocks.filter(Boolean).sort((a, b) => a.order - b.order).forEach(item => blocks.push(item.block));
+                    renderBlocks();
+                    saveCurrentInvoice(true);
+                    triggerCheckBurst();
+                    if (inputEl) inputEl.value = '';
+                }
+            };
+
+            files.forEach((file, idx) => {
+                try {
+                    const reader = new FileReader();
+                    reader.onload = async (e) => {
+                        const rawSrc = e && e.target ? e.target.result : '';
+                        if (rawSrc) {
+                            const compressedSrc = await compressImageDataUrl(rawSrc, 1000, 0.72);
+                            newBlocks.push({
+                                order: idx,
+                                block: {
+                                    id: `${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
+                                    type: 'image',
+                                    src: compressedSrc,
+                                    topNote: '',
+                                    topNoteColor: 'white',
+                                    topNoteOpen: false,
+                                    note: '',
+                                    noteColor: 'white',
+                                    noteOpen: false
+                                }
+                            });
+                        }
+                        finalizeBatch();
+                    };
+                    reader.onerror = () => finalizeBatch();
+                    reader.readAsDataURL(file);
+                } catch (_) {
+                    finalizeBatch();
+                }
+            });
+        }
+
+        function toggleBlockTopNote(index) {
+            if (!blocks[index]) return;
+            blocks[index].topNoteOpen = !blocks[index].topNoteOpen;
+            renderBlocks();
+        }
+
+        function toggleBlockNote(index) {
+            if (!blocks[index]) return;
+            blocks[index].noteOpen = !blocks[index].noteOpen;
+            renderBlocks();
+        }
+
+        function toggleSummaryNoteBox() {
+            summaryNoteOpen = !summaryNoteOpen;
+            const icon = document.getElementById('summary-plus-icon');
+            if (icon) icon.className = `fas ${summaryNoteOpen ? 'fa-minus' : 'fa-plus'} text-xs`;
+            syncSummaryPreviewVisibility();
+        }
+
+        function syncSummaryPreviewVisibility() {
+            const summaryNoteVal = (document.getElementById('summary-note-input')?.value || '').trim();
+            const summaryEditor = document.getElementById('summary-note-editor');
+            const summaryPreview = document.getElementById('summary-note-preview');
+            const summaryText = document.getElementById('summary-note-text');
+            if (!summaryPreview || !summaryText) return;
+
+            const showEditor = !isPreviewMode && !isCapturingCleanImage && Boolean(summaryNoteOpen || summaryNoteVal);
+            if (summaryEditor) summaryEditor.classList.toggle('hidden', !showEditor);
+
+            const shouldShowPreview = isPreviewMode && Boolean(summaryNoteVal);
+            if (shouldShowPreview) {
+                applySummaryNoteStyle();
+                summaryPreview.classList.remove('hidden');
+                summaryText.setAttribute('data-fulltext', summaryNoteVal);
+                if (isCapturingCleanImage) summaryText.textContent = summaryNoteVal;
+            } else {
+                summaryPreview.classList.add('hidden');
+            }
+        }
+
+        function setTopNoteColor(index, color) { if (blocks[index]) { blocks[index].topNoteColor = color; renderBlocks(); } }
+        function setNoteColor(index, color) { if (blocks[index]) { blocks[index].noteColor = color; renderBlocks(); } }
+
+        function setSummaryNoteColor(color) {
+            summaryNoteColor = color || 'white';
+            document.querySelectorAll('#summary-note-colors .summary-color-btn').forEach(btn => {
+                const active = btn.dataset.color === summaryNoteColor;
+                btn.classList.remove('border-emerald-600', 'border-slate-900', 'border-white', 'scale-110');
+                if (active) {
+                    btn.classList.add('scale-110');
+                    if (summaryNoteColor === 'yellow') btn.classList.add('border-slate-900');
+                    else if (summaryNoteColor === 'white') btn.classList.add('border-emerald-600');
+                    else btn.classList.add('border-white');
+                } else {
+                    btn.classList.add('border-slate-300');
+                }
+            });
+            applySummaryNoteStyle();
+            syncSummaryPreviewVisibility();
+        }
+
+        function applySummaryNoteStyle() {
+            const box = document.getElementById('summary-note-preview');
+            const editor = document.getElementById('summary-note-editor');
+            const cls = getNoteColorClass(summaryNoteColor);
+            [box, editor].forEach(el => {
+                if (!el) return;
+                el.classList.remove('note-white', 'note-yellow', 'note-crimson', 'note-green');
+                el.classList.add(cls);
+            });
+        }
+
+        function updateTopNoteText(index, value) { if (blocks[index]) blocks[index].topNote = value; }
+        function updateNoteText(index, value) { if (blocks[index]) blocks[index].note = value; }
+        function syncSummaryNoteToSheet() {
+            if ((document.getElementById('summary-note-input')?.value || '').trim()) summaryNoteOpen = true;
+            syncSummaryPreviewVisibility();
+        }
+
+        function removeBlock(index) { blocks.splice(index, 1); renderBlocks(); }
+        function moveBlock(fromIndex, toIndex) {
+            if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || toIndex >= blocks.length) return;
+            const [item] = blocks.splice(fromIndex, 1);
+            blocks.splice(toIndex, 0, item);
+            renderBlocks();
+        }
+
+        function buildColorPickerHtml(index, currentColor, setterFnName) {
+            const c = currentColor || 'white';
+            return `
+                <button type="button" onclick="${setterFnName}(${index}, 'white')" class="w-7 h-7 rounded-full bg-white border-2 ${c === 'white' ? 'border-emerald-600 scale-110' : 'border-slate-300'} transition"></button>
+                <button type="button" onclick="${setterFnName}(${index}, 'yellow')" class="w-7 h-7 rounded-full bg-yellow-300 border-2 ${c === 'yellow' ? 'border-slate-900 scale-110' : 'border-transparent'} transition"></button>
+                <button type="button" onclick="${setterFnName}(${index}, 'crimson')" class="w-7 h-7 rounded-full bg-red-900 border-2 ${c === 'crimson' ? 'border-white scale-110' : 'border-transparent'} transition"></button>
+                <button type="button" onclick="${setterFnName}(${index}, 'green')" class="w-7 h-7 rounded-full bg-green-900 border-2 ${c === 'green' ? 'border-white scale-110' : 'border-transparent'} transition"></button>
+            `;
+        }
+
+        function renderBlocks() {
+            const container = document.getElementById('blocks-container');
+            container.innerHTML = '';
+
+            blocks.forEach((block, index) => {
+                const el = document.createElement('div');
+                el.className = 'draggable-block relative w-full m-0 p-0';
+                el.dataset.index = index;
+
+                const isFirstImage = index === 0;
+                const hasTopNote = (block.topNote || '').trim().length > 0;
+                const isTopNoteOpen = !isPreviewMode ? (block.topNoteOpen || hasTopNote) : hasTopNote;
+                const topColorClass = getNoteColorClass(block.topNoteColor);
+
+                const hasNote = (block.note || '').trim().length > 0;
+                const isNoteOpen = !isPreviewMode ? (block.noteOpen || hasNote) : hasNote;
+                const colorClass = getNoteColorClass(block.noteColor);
+
+                let topNoteHtml = '';
+                if (isFirstImage) {
+                    topNoteHtml += `<div class="top-note-plus-bar" data-html2canvas-ignore="true"><button type="button" onclick="toggleBlockTopNote(${index})" class="top-note-plus-btn" title="إضافة ملاحظة"><i class="fas ${isTopNoteOpen ? 'fa-minus' : 'fa-plus'} text-xs"></i></button></div>`;
+                    if (!isPreviewMode && isTopNoteOpen) {
+                        topNoteHtml += `<div class="p-4 ${topColorClass} border-b border-slate-200/70 dark:border-slate-800"><div class="flex items-center justify-between mb-2 gap-2"><div class="flex items-center gap-2">${buildColorPickerHtml(index, block.topNoteColor, 'setTopNoteColor')}</div></div><textarea rows="2" oninput="updateTopNoteText(${index}, this.value)" class="note-copy w-full bg-transparent text-base sm:text-lg font-bold focus:outline-none resize-none" placeholder="اكتب ملاحظة (أو اتركها فارغة لتختفي في المعاينة)...">${block.topNote || ''}</textarea></div>`;
+                    } else if (hasTopNote && isTopNoteOpen) {
+                        topNoteHtml += `<div onclick="openFloatingTopNote(${index})" class="w-full px-6 py-6 ${topColorClass} cursor-pointer hover:opacity-95 transition border-b border-slate-200/60 dark:border-slate-800"><p class="animated-text note-copy text-xl sm:text-2xl font-black" style="font-weight: 900; -webkit-text-stroke: 0.4px currentColor;" data-fulltext="${escapeAttr(block.topNote || '')}">${isCapturingCleanImage ? (block.topNote || '') : ''}</p></div>`;
+                    }
+                }
+
+                const hasImg = Boolean(block.src);
+                const imageHtml = hasImg ? `
+                    <div class="relative w-full overflow-visible">
+                        <img src="${block.src}" alt="" onclick="if(!this.dataset.pinched) openZoomModal(this.src)" ontouchstart="handleInlinePinchStart(event, this)" ontouchmove="handleInlinePinchMove(event, this)" ontouchend="handleInlinePinchEnd(event, this)" onerror="this.style.display='none'" class="preview-pinch-img w-full h-auto block rounded-none cursor-zoom-in">
+                        ${!isPreviewMode ? `<div class="absolute top-2.5 right-2.5 flex items-center gap-1.5" data-html2canvas-ignore="true"><button type="button" onclick="moveBlock(${index}, ${index - 1})" class="w-9 h-9 rounded-full bg-black/60 text-white flex items-center justify-center text-xs" title="أعلى"><i class="fas fa-arrow-up"></i></button><button type="button" onclick="moveBlock(${index}, ${index + 1})" class="w-9 h-9 rounded-full bg-black/60 text-white flex items-center justify-center text-xs" title="أسفل"><i class="fas fa-arrow-down"></i></button><button type="button" onclick="removeBlock(${index})" class="w-9 h-9 rounded-full bg-rose-600/90 text-white flex items-center justify-center text-xs" title="حذف"><i class="fas fa-trash"></i></button></div>` : ''}
+                    </div>
+                    <div class="note-plus-bar flex items-center justify-center py-1.5 bg-slate-100/80 dark:bg-slate-800/70 border-y border-slate-200/60 dark:border-slate-800" data-html2canvas-ignore="true"><button type="button" onclick="toggleBlockNote(${index})" class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-sm hover:bg-emerald-700 active:scale-90 transition"><i class="fas ${isNoteOpen ? 'fa-minus' : 'fa-plus'} text-xs"></i></button></div>
+                ` : '';
+
+                let noteHtml = '';
+                if (!isPreviewMode && isNoteOpen) {
+                    noteHtml = `<div class="p-4 ${colorClass} border-b border-slate-200/70 dark:border-slate-800" ontouchstart="handleTouchStart(event, ${index})" ontouchmove="handleTouchMove(event)" ontouchend="handleTouchEnd(event)"><div class="flex items-center justify-between mb-2 gap-2"><div class="flex items-center gap-2"><span class="drag-handle cursor-grab px-2 py-1 rounded-lg bg-black/10 text-xs font-bold"><i class="fas fa-grip-lines"></i></span>${buildColorPickerHtml(index, block.noteColor, 'setNoteColor')}</div></div><textarea rows="2" oninput="updateNoteText(${index}, this.value)" class="note-copy w-full bg-transparent text-base sm:text-lg font-bold focus:outline-none resize-none" placeholder="اكتب ملاحظة تحت الصورة (أو اتركها فارغة لتختفي في المعاينة)...">${block.note || ''}</textarea></div>`;
+                } else if (hasNote && isNoteOpen) {
+                    noteHtml = `<div onclick="openFloatingNote(${index})" class="w-full px-6 py-6 ${colorClass} cursor-pointer hover:opacity-95 transition"><p class="animated-text note-copy text-xl sm:text-2xl font-black" style="font-weight: 900; -webkit-text-stroke: 0.4px currentColor;" data-fulltext="${escapeAttr(block.note || '')}">${isCapturingCleanImage ? (block.note || '') : ''}</p></div>`;
+                }
+
+                el.innerHTML = topNoteHtml + imageHtml + noteHtml;
+                container.appendChild(el);
+            });
+
+            if (isPreviewMode && !isCapturingCleanImage) setupScrollAnimations();
+        }
+
+        let floatX = 0, floatY = 0, floatDragging = false, floatStartX = 0, floatStartY = 0, floatPointerId = null;
+        function applyFloatTransform() { const card = document.getElementById('float-card'); if (card) card.style.transform = `translate3d(${floatX}px, ${floatY}px, 0)`; }
+        function resetFloatPosition() { floatX = 0; floatY = 0; applyFloatTransform(); }
+        function openFloatModal(title, htmlContent, bgClass = 'note-white') {
+            document.getElementById('float-modal-title').textContent = title;
+            const card = document.getElementById('float-card');
+            card.className = `w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden p-6 ${bgClass}`;
+            card.innerHTML = htmlContent;
+            resetFloatPosition();
+            document.getElementById('float-modal').classList.remove('hidden');
+        }
+        function closeFloatModal() { document.getElementById('float-modal').classList.add('hidden'); }
+        function openFloatingTopNote(index) { const b = blocks[index]; if (!b || !(b.topNote || '').trim()) return; openFloatModal('ملاحظة (اسحب للتحريك)', `<p class="note-copy text-xl sm:text-2xl font-black">${b.topNote}</p>`, getNoteColorClass(b.topNoteColor)); }
+        function openFloatingNote(index) { const b = blocks[index]; if (!b || !(b.note || '').trim()) return; openFloatModal('ملاحظة (اسحب للتحريك)', `<p class="note-copy text-xl sm:text-2xl font-black">${b.note}</p>`, getNoteColorClass(b.noteColor)); }
+        function openFloatingSummaryNote() { const val = (document.getElementById('summary-note-input')?.value || '').trim(); if (!val) return; openFloatModal('ملاحظة الحسابات (اسحب للتحريك)', `<p class="note-copy text-xl sm:text-2xl font-black">${val}</p>`, getNoteColorClass(summaryNoteColor)); }
+
+        function openFloatingFinancials() {
+            const donation = document.getElementById('stat-donation').textContent;
+            const prevWrap = document.getElementById('stat-prev-remaining-wrap');
+            const prevVal = document.getElementById('stat-prev-remaining').textContent;
+            const expenses = document.getElementById('stat-expenses').textContent;
+            const remaining = document.getElementById('stat-remaining').textContent;
+            const isExcess = document.getElementById('stat-remaining-card')?.classList.contains('finance-card-excess');
+            const remainingLabel = isExcess ? 'الزيادة' : 'المتبقي';
+            const remainingCardClass = isExcess ? 'finance-card-excess' : 'finance-card-remaining';
+            const showPrev = prevWrap && !prevWrap.classList.contains('hidden');
+            openFloatModal('الحسابات (اسحب للتحريك)', `
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-slate-900 dark:text-white">
+                    <div class="finance-card-donation p-4 rounded-xl text-center">
+                        ${showPrev ? `<div class="text-xs font-extrabold text-emerald-900/85 dark:text-emerald-200/90 mb-0.5">+ متبقي سابق: <span class="font-mono" dir="ltr">${prevVal}</span> دج</div>` : ''}
+                        <div class="text-xs font-extrabold text-emerald-900 dark:text-emerald-200">التبرع الرئيسي</div>
+                        <div class="text-4xl sm:text-5xl font-black text-emerald-700 dark:text-emerald-300 mt-1 flex items-baseline justify-center gap-1" dir="rtl"><span class="font-mono" dir="ltr">${donation}</span><span class="text-base font-almarai">دج</span></div>
+                    </div>
+                    <div class="finance-card-expenses p-4 rounded-xl text-center">
+                        <div class="text-xs font-extrabold text-rose-900 dark:text-rose-200">المصاريف</div>
+                        <div class="text-4xl sm:text-5xl font-black text-rose-700 dark:text-rose-300 mt-1 flex items-baseline justify-center gap-1" dir="rtl"><span class="font-mono" dir="ltr">${expenses}</span><span class="text-base font-almarai">دج</span></div>
+                    </div>
+                    <div class="${remainingCardClass} text-white p-4 rounded-xl text-center">
+                        <div class="text-xs font-extrabold ${isExcess ? 'text-rose-50' : 'text-emerald-50'}">${remainingLabel}</div>
+                        <div class="text-4xl sm:text-5xl font-black mt-1 flex items-baseline justify-center gap-1" dir="rtl"><span class="font-mono" dir="ltr">${remaining}</span><span class="text-base font-almarai">دج</span></div>
+                    </div>
+                </div>
+            `, 'bg-white dark:bg-slate-900');
+        }
+
+        function setupFloatDrag() {
+            const stage = document.getElementById('float-stage');
+            stage.addEventListener('pointerdown', (e) => { floatDragging = true; floatPointerId = e.pointerId; floatStartX = e.clientX - floatX; floatStartY = e.clientY - floatY; stage.setPointerCapture(e.pointerId); });
+            stage.addEventListener('pointermove', (e) => { if (!floatDragging || e.pointerId !== floatPointerId) return; floatX = e.clientX - floatStartX; floatY = e.clientY - floatStartY; applyFloatTransform(); });
+            stage.addEventListener('pointerup', (e) => { if (e.pointerId === floatPointerId) { floatDragging = false; floatPointerId = null; } });
+        }
+
+        let touchDragStartY = 0, touchDragIndex = null;
+        function handleTouchStart(e, index) { if (!e.target.closest('.drag-handle')) return; touchDragIndex = index; touchDragStartY = e.touches[0].clientY; e.currentTarget.classList.add('dragging-active'); }
+        function handleTouchMove(e) { if (touchDragIndex === null) return; e.preventDefault(); }
+        function handleTouchEnd(e) {
+            if (touchDragIndex === null) return;
+            e.currentTarget.classList.remove('dragging-active');
+            const deltaY = e.changedTouches[0].clientY - touchDragStartY;
+            if (Math.abs(deltaY) > 45) moveBlock(touchDragIndex, deltaY < 0 ? touchDragIndex - 1 : touchDragIndex + 1);
+            touchDragIndex = null;
+        }
+
+        function calculateFinancials() {
+            const prevRaw = (document.getElementById('prev-remaining-input')?.value || '').trim();
+            const donRaw = (document.getElementById('donation-input')?.value || '').trim();
+            const expRaw = (document.getElementById('expenses-input')?.value || '').trim();
+
+            const hasAnyNumber = (prevRaw !== '' && Number(prevRaw) > 0) || (donRaw !== '' && Number(donRaw) > 0) || (expRaw !== '' && Number(expRaw) > 0);
+            const section = document.getElementById('financials-section');
+            if (section) {
+                section.classList.toggle('hidden', !hasAnyNumber);
+            }
+
+            const hasPrev = prevRaw !== '' && !Number.isNaN(Number(prevRaw)) && Number(prevRaw) > 0;
+            const prevRemaining = hasPrev ? Math.max(0, Number(prevRaw)) : 0;
+            const donation = Math.max(0, Number(donRaw) || 0);
+            const expenses = Math.max(0, Number(expRaw) || 0);
+            const totalDonation = donation + prevRemaining;
+            const diff = totalDonation - expenses;
+            const isExcess = diff < 0;
+            const displayBalance = Math.abs(diff);
+
+            const elDon = document.getElementById('stat-donation');
+            const elPrevWrap = document.getElementById('stat-prev-remaining-wrap');
+            const elPrev = document.getElementById('stat-prev-remaining');
+            const elExp = document.getElementById('stat-expenses');
+            const elRem = document.getElementById('stat-remaining');
+            const elRemCard = document.getElementById('stat-remaining-card');
+            const elRemLabel = document.getElementById('stat-remaining-label');
+            const elRemIcon = document.getElementById('stat-remaining-icon');
+
+            elDon.setAttribute('data-target', totalDonation);
+            elExp.setAttribute('data-target', expenses);
+            elRem.setAttribute('data-target', displayBalance);
+
+            if (elRemCard && elRemLabel) {
+                elRemCard.classList.toggle('finance-card-excess', isExcess);
+                elRemCard.classList.toggle('finance-card-remaining', !isExcess);
+                elRemLabel.textContent = isExcess ? 'الزيادة' : 'المتبقي';
+                if (elRemIcon) elRemIcon.innerHTML = isExcess ? '<i class="fas fa-exclamation-triangle"></i>' : '<i class="fas fa-wallet"></i>';
+            }
+
+            if (elPrevWrap && elPrev) {
+                elPrevWrap.classList.toggle('hidden', !hasPrev);
+                elPrev.textContent = hasPrev ? prevRemaining.toLocaleString('en-US') : '0';
+            }
+
+            if (!isPreviewMode || isCapturingCleanImage) {
+                elDon.textContent = totalDonation.toLocaleString('en-US');
+                elExp.textContent = expenses.toLocaleString('en-US');
+                elRem.textContent = displayBalance.toLocaleString('en-US');
+            }
+        }
+
+        function togglePreviewMode() {
+            isPreviewMode = !isPreviewMode;
+            document.body.classList.toggle('preview-active', isPreviewMode);
+            document.getElementById('main-header').classList.toggle('hidden', isPreviewMode);
+            document.getElementById('control-panel').classList.toggle('hidden', isPreviewMode);
+
+            // تجهيز الرابط مباشرة داخل زر النسخ عند الضغط على معاينة
+            if (isPreviewMode) {
+                const copyBtn = document.getElementById('btn-copy-action');
+                if (copyBtn) copyBtn.setAttribute('data-share-url', generateShareURL());
+            }
+
+            syncSummaryPreviewVisibility();
+            renderBlocks();
+            calculateFinancials();
+            if (isPreviewMode && !isCapturingCleanImage) setupScrollAnimations();
+            else if (scrollObserver) scrollObserver.disconnect();
+        }
+
+        function setupScrollAnimations() {
+            if (scrollObserver) scrollObserver.disconnect();
+            scrollObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    const el = entry.target;
+                    if (entry.isIntersecting) {
+                        if (el.classList.contains('animated-text')) startTypewriter(el);
+                        else if (el.classList.contains('animated-number')) startCountUp(el);
+                    } else {
+                        if (el.classList.contains('animated-text')) { clearInterval(el._typeTimer); el.textContent = ''; el.classList.remove('typing-cursor'); }
+                        else if (el.classList.contains('animated-number')) { cancelAnimationFrame(el._countFrame); el.textContent = '0'; }
+                    }
+                });
+            }, { threshold: 0.15 });
+            document.querySelectorAll('.animated-text, .animated-number').forEach(el => scrollObserver.observe(el));
+        }
+
+        function startTypewriter(el) {
+            clearInterval(el._typeTimer);
+            const fullText = el.getAttribute('data-fulltext') || '';
+            let i = 0; el.textContent = ''; el.classList.add('typing-cursor');
+            el._typeTimer = setInterval(() => {
+                if (i < fullText.length) el.textContent += fullText.charAt(i++);
+                else { clearInterval(el._typeTimer); el.classList.remove('typing-cursor'); }
+            }, 14);
+        }
+
+        function startCountUp(el) {
+            cancelAnimationFrame(el._countFrame);
+            const target = Number(el.getAttribute('data-target')) || 0;
+            const duration = 650;
+            const start = performance.now();
+            function step(now) {
+                const p = Math.min((now - start) / duration, 1);
+                el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))).toLocaleString('en-US');
+                if (p < 1) el._countFrame = requestAnimationFrame(step);
+                else el.textContent = target.toLocaleString('en-US');
+            }
+            el._countFrame = requestAnimationFrame(step);
+        }
+
+        function generateShareURL() {
+            if (!expiryDeadline && currentExpiry !== 'forever') {
+                expiryStartedAt = Date.now();
+                expiryDeadline = computeDeadline(currentExpiry, expiryStartedAt);
+            }
+            // عند وجود صور كثيرة (أو عند الربط مع Google Sheets) نستخدم رابطاً قصيراً جداً يجلب كل الصور من السحابة
+            if (GOOGLE_SHEET_WEBHOOK_URL && blocks.some(b => b.src)) {
+                return `${window.location.origin}${window.location.pathname}#/invoice/${currentInvoiceNumber}`;
+            }
+            const payload = {
+                n: currentInvoiceNumber,
+                p: document.getElementById('phone-input')?.value || '',
+                pr: document.getElementById('prev-remaining-input')?.value || '',
+                a: document.getElementById('donation-input')?.value || '',
+                e: document.getElementById('expenses-input')?.value || '',
+                sn: document.getElementById('summary-note-input')?.value || '',
+                snc: summaryNoteColor,
+                exp: expiryDeadline,
+                b: blocks.map(b => ({
+                    topNote: b.topNote || '',
+                    topNoteColor: b.topNoteColor || 'white',
+                    note: b.note || '',
+                    noteColor: b.noteColor || 'white'
+                })).slice(0, 12)
+            };
+            const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+            return `${window.location.origin}${window.location.pathname}#/invoice/${currentInvoiceNumber}?data=${encoded}`;
+        }
+
+        function loadFromShareHash() {
+            try {
+                const hash = window.location.hash || '';
+                const codeMatch = hash.match(/#\/invoice\/([A-Z0-9]+)/i);
+                const idx = hash.indexOf('?data=');
+
+                // حالة الرابط القصير (يدعم أكثر من 30 صورة عبر Google Drive)
+                if (codeMatch && idx === -1) {
+                    currentInvoiceNumber = codeMatch[1];
+                    document.getElementById('invoice-number').textContent = currentInvoiceNumber;
+                    if (!isPreviewMode) togglePreviewMode();
+                    fetchInvoiceFromCloud(currentInvoiceNumber).then(inv => {
+                        if (!inv) return;
+                        if (inv.phone) document.getElementById('phone-input').value = inv.phone;
+                        if (inv.prevRemaining !== undefined) document.getElementById('prev-remaining-input').value = inv.prevRemaining;
+                        if (inv.donation !== undefined) document.getElementById('donation-input').value = inv.donation;
+                        if (inv.expenses !== undefined) document.getElementById('expenses-input').value = inv.expenses;
+                        if (inv.summaryNote !== undefined) {
+                            document.getElementById('summary-note-input').value = inv.summaryNote;
+                            if (inv.summaryNote.trim()) summaryNoteOpen = true;
+                        }
+                        if (inv.summaryNoteColor) setSummaryNoteColor(inv.summaryNoteColor);
+                        if (inv.expiryDeadline) {
+                            expiryDeadline = Number(inv.expiryDeadline);
+                            currentExpiry = inv.expiry || 'day';
+                            updateCountdownDisplay();
+                        }
+                        if (Array.isArray(inv.blocks)) {
+                            blocks = inv.blocks.map((item, i) => ({
+                                id: `cloud_${i}`,
+                                type: item.src ? 'image' : 'note',
+                                src: item.src || '',
+                                topNote: item.topNote || '',
+                                topNoteColor: item.topNoteColor || 'white',
+                                topNoteOpen: Boolean((item.topNote || '').trim()),
+                                note: item.note || '',
+                                noteColor: item.noteColor || 'white',
+                                noteOpen: Boolean((item.note || '').trim())
+                            }));
+                        }
+                        syncSummaryPreviewVisibility();
+                        calculateFinancials();
+                        renderBlocks();
+                    });
+                    return true;
+                }
+
+                if (idx === -1) return false;
+                const raw = hash.slice(idx + 6);
+                const payload = JSON.parse(decodeURIComponent(escape(atob(raw))));
+                if (!payload) return false;
+
+                currentInvoiceNumber = (codeMatch && codeMatch[1]) || payload.n || currentInvoiceNumber;
+                document.getElementById('invoice-number').textContent = currentInvoiceNumber;
+                if (payload.p) document.getElementById('phone-input').value = payload.p;
+                if (payload.pr !== undefined) document.getElementById('prev-remaining-input').value = payload.pr;
+                if (payload.a !== undefined) document.getElementById('donation-input').value = payload.a;
+                if (payload.e !== undefined) document.getElementById('expenses-input').value = payload.e;
+                if (payload.sn !== undefined) {
+                    document.getElementById('summary-note-input').value = payload.sn;
+                    if (payload.sn.trim()) summaryNoteOpen = true;
+                }
+                if (payload.snc) setSummaryNoteColor(payload.snc);
+                if (payload.exp) {
+                    expiryDeadline = Number(payload.exp);
+                    currentExpiry = 'day';
+                    updateCountdownDisplay();
+                }
+                if (Array.isArray(payload.b)) {
+                    blocks = payload.b.map((item, i) => ({
+                        id: `shared_${i}`,
+                        type: item.src ? 'image' : 'note',
+                        src: item.src || '',
+                        topNote: item.topNote || '',
+                        topNoteColor: item.topNoteColor || 'white',
+                        topNoteOpen: Boolean((item.topNote || '').trim()),
+                        note: item.note || '',
+                        noteColor: item.noteColor || 'white',
+                        noteOpen: Boolean((item.note || '').trim())
+                    }));
+                }
+                // فتح المعاينة فوراً عند فتح الرابط لسرعة عالية جداً
+                if (!isPreviewMode) togglePreviewMode();
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        function recordInvoiceViewer(invoiceCode) {
+            try {
+                const key = `invoice_viewers_${invoiceCode}`;
+                const logs = JSON.parse(localStorage.getItem(key) || '[]');
+                const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'محلي';
+                const lang = navigator.language || 'ar';
+                const entry = { time: new Date().toLocaleString('ar-DZ'), region: `${tz} (${lang})` };
+                logs.unshift(entry);
+                localStorage.setItem(key, JSON.stringify(logs.slice(0, 50)));
+                syncToGoogleSheet({ action: 'view', number: invoiceCode, region: entry.region, time: entry.time });
+            } catch (_) {}
+        }
+
+        function updateViewersBadge() {
+            const logs = JSON.parse(localStorage.getItem(`invoice_viewers_${currentInvoiceNumber}`) || '[]');
+            const badge = document.getElementById('viewers-count-badge');
+            const inlineBadge = document.getElementById('inline-viewers-count');
+            if (badge) badge.textContent = logs.length;
+            if (inlineBadge) inlineBadge.textContent = logs.length;
+        }
+
+        function openViewersModal() {
+            const logs = JSON.parse(localStorage.getItem(`invoice_viewers_${currentInvoiceNumber}`) || '[]');
+            document.getElementById('viewers-modal-code').textContent = `#${currentInvoiceNumber}`;
+            const list = document.getElementById('viewers-list');
+            list.innerHTML = logs.length ? logs.map(l => `
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-between text-xs">
+                    <span class="font-bold text-sky-700 dark:text-sky-300"><i class="fas fa-eye ml-1"></i>${l.region}</span>
+                    <span class="font-mono text-slate-500 dark:text-slate-400" dir="ltr">${l.time}</span>
+                </div>
+            `).join('') : '<p class="text-center text-slate-500 py-6 font-bold">لم يفتح أحد هذا الرابط بعد</p>';
+            document.getElementById('viewers-modal').classList.remove('hidden');
+        }
+        function closeViewersModal() { document.getElementById('viewers-modal').classList.add('hidden'); }
+
+        function copyShareLink(forcedUrl) {
+            const url = forcedUrl || document.getElementById('btn-copy-action')?.getAttribute('data-share-url') || generateShareURL();
+            const temp = document.createElement('input');
+            temp.value = url;
+            document.body.appendChild(temp);
+            temp.select();
+            try { document.execCommand('copy'); } catch (_) {}
+            document.body.removeChild(temp);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).catch(() => {});
+            }
+            return url;
+        }
+
+        function copyShareLinkWithFeedback() {
+            const state = animateActionButton('btn-copy-action', COPY_SVG_HTML);
+            copyShareLink();
+            triggerCheckBurst();
+            setTimeout(() => state.done(), 350);
+        }
+
+        async function captureCleanInvoiceCanvas(scaleFactor = 2) {
+            const wasEdit = !isPreviewMode;
+            isCapturingCleanImage = true;
+            document.body.classList.add('capturing-clean');
+            if (scrollObserver) scrollObserver.disconnect();
+            if (wasEdit) togglePreviewMode();
+            else { syncSummaryPreviewVisibility(); renderBlocks(); calculateFinancials(); }
+
+            document.querySelectorAll('.animated-text').forEach(el => {
+                clearInterval(el._typeTimer);
+                el.classList.remove('typing-cursor');
+                el.textContent = el.getAttribute('data-fulltext') || document.getElementById('summary-note-input')?.value || '';
+            });
+            document.querySelectorAll('.animated-number').forEach(el => {
+                cancelAnimationFrame(el._countFrame);
+                el.textContent = (Number(el.getAttribute('data-target')) || 0).toLocaleString('en-US');
+            });
+
+            await new Promise(r => setTimeout(r, 120));
+            const canvas = await html2canvas(document.getElementById('invoice-area'), {
+                scale: scaleFactor,
+                useCORS: true,
+                backgroundColor: document.documentElement.classList.contains('dark') ? '#0f172a' : '#ffffff',
+                ignoreElements: (node) => node.hasAttribute && node.hasAttribute('data-html2canvas-ignore')
+            });
+
+            isCapturingCleanImage = false;
+            document.body.classList.remove('capturing-clean');
+            if (wasEdit) togglePreviewMode();
+            else { syncSummaryPreviewVisibility(); renderBlocks(); calculateFinancials(); setupScrollAnimations(); }
+            return canvas;
+        }
+
+        function animateActionButton(btnId, originalSvg) {
+            const btn = document.getElementById(btnId);
+            if (!btn) return { done: () => {} };
+            btn.classList.remove('action-btn-pulse');
+            void btn.offsetWidth;
+            btn.classList.add('action-btn-pulse', 'btn-busy');
+            btn.innerHTML = BUSY_SVG_HTML;
+            return { done: () => { btn.classList.remove('btn-busy'); btn.innerHTML = originalSvg; } };
+        }
+
+        async function shareInvoice() {
+            const state = animateActionButton('btn-share-action', SHARE_SVG_HTML);
+            const url = copyShareLink(generateShareURL());
+            try {
+                const canvas = await captureCleanInvoiceCanvas(1.5);
+                if (navigator.canShare) {
+                    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                    const file = blob ? new File([blob], `فاتورة-${currentInvoiceNumber}.png`, { type: 'image/png' }) : null;
+                    if (file && navigator.canShare({ files: [file] })) {
+                        await navigator.share({ files: [file], url });
+                        triggerCheckBurst();
+                        return;
+                    }
+                }
+                if (navigator.share) await navigator.share({ url });
+                triggerCheckBurst();
+            } catch (_) {
+                triggerCheckBurst();
+            } finally {
+                state.done();
+            }
+        }
+
+        function saveCurrentInvoice(silent = false) {
+            if (!expiryDeadline && currentExpiry !== 'forever') {
+                expiryStartedAt = Date.now();
+                expiryDeadline = computeDeadline(currentExpiry, expiryStartedAt);
+            }
+            const archive = JSON.parse(localStorage.getItem('orphan_invoices') || '[]');
+            const record = {
+                number: currentInvoiceNumber,
+                phone: document.getElementById('phone-input')?.value || '',
+                prevRemaining: document.getElementById('prev-remaining-input')?.value || '',
+                donation: document.getElementById('donation-input')?.value || '',
+                expenses: document.getElementById('expenses-input')?.value || '',
+                summaryNote: document.getElementById('summary-note-input')?.value || '',
+                summaryNoteColor,
+                expiry: currentExpiry,
+                expiryStartedAt,
+                expiryDeadline,
+                savedAt: new Date().toLocaleString('ar-DZ'),
+                blocks
+            };
+            const idx = archive.findIndex(i => i.number === currentInvoiceNumber);
+            if (idx >= 0) archive[idx] = record;
+            else archive.unshift(record);
+            try {
+                localStorage.setItem('orphan_invoices', JSON.stringify(archive));
+            } catch (_) {
+                try {
+                    localStorage.setItem('orphan_invoices', JSON.stringify(archive.slice(0, 10)));
+                } catch (__) {}
+            }
+
+            syncToGoogleSheet({
+                action: 'save',
+                number: record.number,
+                phone: record.phone,
+                prevRemaining: record.prevRemaining,
+                donation: record.donation,
+                expenses: record.expenses,
+                summaryNote: record.summaryNote,
+                summaryNoteColor: record.summaryNoteColor,
+                expiry: record.expiry,
+                expiryDeadline: record.expiryDeadline,
+                savedAt: record.savedAt,
+                blocks: record.blocks
+            });
+
+            updateArchiveBadge();
+            if (!silent) triggerCheckBurst();
+        }
+
+        function updateArchiveBadge() {
+            const archive = JSON.parse(localStorage.getItem('orphan_invoices') || '[]');
+            const badge = document.getElementById('archive-count-badge');
+            if (badge) badge.textContent = archive.length;
+        }
+
+        function formatRemainingShort(deadline, expiryMode) {
+            if (expiryMode === 'forever' || !deadline) return { text: 'دائم', urgent: false };
+            const rem = deadline - Date.now();
+            if (rem <= 0) return { text: 'منتهي', urgent: true };
+            const d = Math.floor(rem / 86400000);
+            const h = Math.floor((rem % 86400000) / 3600000);
+            const m = Math.floor((rem % 3600000) / 60000);
+            return { text: d > 0 ? `${d}ي ${h}س` : `${h}س ${m}د`, urgent: rem <= TWO_DAYS_MS };
+        }
+
+        function openArchiveModal() {
+            const searchInput = document.getElementById('archive-search-input');
+            if (searchInput) searchInput.value = '';
+            renderArchiveList();
+            document.getElementById('archive-modal').classList.remove('hidden');
+        }
+
+        function renderArchiveList() {
+            const archive = JSON.parse(localStorage.getItem('orphan_invoices') || '[]');
+            const q = (document.getElementById('archive-search-input')?.value || '').trim().toLowerCase();
+            const list = document.getElementById('archive-list');
+
+            const filtered = archive.map((inv, originalIndex) => ({ inv, originalIndex })).filter(({ inv }) => {
+                if (!q) return true;
+                const logs = JSON.parse(localStorage.getItem(`invoice_viewers_${inv.number}`) || '[]');
+                const regionsText = logs.map(l => l.region || '').join(' ').toLowerCase();
+                return String(inv.number || '').toLowerCase().includes(q) || String(inv.phone || '').toLowerCase().includes(q) || regionsText.includes(q);
+            });
+
+            list.innerHTML = filtered.length ? filtered.map(({ inv, originalIndex }) => {
+                const logs = JSON.parse(localStorage.getItem(`invoice_viewers_${inv.number}`) || '[]');
+                const lastRegion = logs[0]?.region || 'لم يُفتح بعد';
+                const cd = formatRemainingShort(inv.expiryDeadline, inv.expiry);
+                const prevVal = Number(inv.prevRemaining || 0);
+                const diff = (Number(inv.donation || 0) + prevVal) - Number(inv.expenses || 0);
+                const balanceLabel = diff < 0 ? 'الزيادة' : 'المتبقي';
+                const balanceColor = diff < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-700 dark:text-slate-200';
+                const total = Math.abs(diff).toLocaleString('en-US');
+                return `
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 flex items-center justify-between gap-2">
+                    <div class="text-right min-w-0 space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-mono font-extrabold text-sm text-emerald-700 dark:text-emerald-400" dir="ltr">#${inv.number}</span>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300 text-xs font-bold"><i class="fas fa-eye text-[10px]"></i>${logs.length}</span>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full ${cd.urgent ? 'expiry-urgent-blink' : 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300'} text-[11px] font-mono font-bold" dir="ltr"><i class="fas fa-hourglass-half text-[10px]"></i>${cd.text}</span>
+                        </div>
+                        <p class="text-xs font-bold ${balanceColor}">${balanceLabel}: <span class="font-mono" dir="ltr">${total}</span> دج${inv.phone ? ` • ${inv.phone}` : ''}</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${lastRegion}</p>
+                    </div>
+                    <div class="flex gap-1.5 shrink-0">
+                        <button type="button" onclick="loadFromArchive(${originalIndex})" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">فتح وتعديل</button>
+                        <button type="button" onclick="deleteFromArchive(${originalIndex})" class="p-2 rounded-lg bg-rose-100 text-rose-600 text-xs hover:bg-rose-200"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>`;
+            }).join('') : '<p class="text-center text-slate-500 py-6 font-bold">لا توجد فواتير محفوظة مطابقة</p>';
+        }
+        function closeArchiveModal() { document.getElementById('archive-modal').classList.add('hidden'); }
+
+        function loadFromArchive(i) {
+            const archive = JSON.parse(localStorage.getItem('orphan_invoices') || '[]');
+            const inv = archive[i];
+            if (!inv) return;
+            if (isPreviewMode) togglePreviewMode();
+            currentInvoiceNumber = inv.number;
+            document.getElementById('invoice-number').textContent = inv.number;
+            document.getElementById('phone-input').value = inv.phone || '';
+            document.getElementById('prev-remaining-input').value = inv.prevRemaining || '';
+            document.getElementById('donation-input').value = inv.donation || '';
+            document.getElementById('expenses-input').value = inv.expenses || '';
+            document.getElementById('summary-note-input').value = inv.summaryNote || '';
+            summaryNoteOpen = Boolean((inv.summaryNote || '').trim());
+            setSummaryNoteColor(inv.summaryNoteColor || 'white');
+            expiryStartedAt = inv.expiryStartedAt || null;
+            expiryDeadline = inv.expiryDeadline || null;
+            setExpiry(inv.expiry || 'forever', true);
+            updateCountdownDisplay();
+            blocks = inv.blocks || [];
+            syncSummaryPreviewVisibility();
+            calculateFinancials();
+            renderBlocks();
+            updateViewersBadge();
+            closeArchiveModal();
+            triggerCheckBurst();
+        }
+
+        function deleteFromArchive(i) {
+            const archive = JSON.parse(localStorage.getItem('orphan_invoices') || '[]');
+            const target = archive[i];
+            if (!target) return;
+            archive.splice(i, 1);
+            localStorage.setItem('orphan_invoices', JSON.stringify(archive));
+            // إرسال أمر حذف فوري إلى Google Sheets
+            syncToGoogleSheet({ action: 'delete', number: target.number });
+            updateArchiveBadge();
+            renderArchiveList();
+        }
+
+        async function downloadInvoiceImage() {
+            const state = animateActionButton('btn-save-action', SAVE_SVG_HTML);
+            try {
+                const canvas = await captureCleanInvoiceCanvas(2);
+                canvas.toBlob((blob) => {
+                    if (!blob) return;
+                    const blobUrl = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.download = `فاتورة-${currentInvoiceNumber}.png`;
+                    link.href = blobUrl;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+                    triggerCheckBurst();
+                }, 'image/png');
+            } catch (_) {} finally {
+                state.done();
+            }
+        }
+
+        // التكبير والتحريك
+        let scale = 1, panX = 0, panY = 0, startDist = 0, startScale = 1, isDragging = false, startX = 0, startY = 0, activePointerId = null;
+        let inlineScale = 1, inlinePanX = 0, inlinePanY = 0, inlineStartDist = 0, inlineStartScale = 1, inlineMidStartX = 0, inlineMidStartY = 0, inlineStartPanX = 0, inlineStartPanY = 0;
+
+        function applyInlineTransform(img) { img.style.transform = `translate3d(${inlinePanX}px, ${inlinePanY}px, 0) scale(${inlineScale})`; }
+        function handleInlinePinchStart(e, img) {
+            if (e.touches.length === 2) {
+                inlineStartDist = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY);
+                inlineMidStartX = (e.touches[0].pageX + e.touches[1].pageX) / 2;
+                inlineMidStartY = (e.touches[0].pageY + e.touches[1].pageY) / 2;
+                inlineStartScale = inlineScale || 1; inlineStartPanX = inlinePanX || 0; inlineStartPanY = inlinePanY || 0;
+                img.dataset.pinched = '1'; img.classList.add('pinching');
+            }
+        }
+        function handleInlinePinchMove(e, img) {
+            if (e.touches.length === 2) {
+                e.preventDefault();
+                const dist = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY);
+                const midX = (e.touches[0].pageX + e.touches[1].pageX) / 2;
+                const midY = (e.touches[0].pageY + e.touches[1].pageY) / 2;
+                inlineScale = Math.min(Math.max(1, inlineStartScale * (dist / inlineStartDist)), 4.5);
+                inlinePanX = inlineStartPanX + (midX - inlineMidStartX);
+                inlinePanY = inlineStartPanY + (midY - inlineMidStartY);
+                applyInlineTransform(img);
+            }
+        }
+        function handleInlinePinchEnd(e, img) {
+            if (e.touches.length < 2) {
+                inlineScale = 1; inlinePanX = 0; inlinePanY = 0;
+                img.style.transform = 'translate3d(0px, 0px, 0) scale(1)'; img.classList.remove('pinching');
+                setTimeout(() => { delete img.dataset.pinched; }, 220);
+            }
+        }
+        function openZoomModal(src) { document.getElementById('zoomed-img').src = src; document.getElementById('zoom-modal').classList.remove('hidden'); resetZoom(); }
+        function closeZoomModal() { document.getElementById('zoom-modal').classList.add('hidden'); }
+        function updateZoomMassHUD() {
+            const pct = Math.round(((scale - 1) / 7) * 100);
+            const widthPct = Math.max(8, Math.min(100, Math.round((scale / 8) * 100)));
+            const massLabel = document.getElementById('zoom-mass-label'), pctLabel = document.getElementById('zoom-percent-label'), fill = document.getElementById('zoom-mass-fill');
+            const mLabel = document.getElementById('zoom-mass-label-mobile'), mFill = document.getElementById('zoom-mass-fill-mobile'), coord = document.getElementById('zoom-coord-label');
+            if (massLabel) massLabel.textContent = `MASS: ${scale.toFixed(2)}x`;
+            if (pctLabel) pctLabel.textContent = `${Math.round(scale * 100)}% (${pct}%)`;
+            if (fill) fill.style.width = `${widthPct}%`;
+            if (mLabel) mLabel.textContent = `${scale.toFixed(2)}x`;
+            if (mFill) mFill.style.width = `${widthPct}%`;
+            if (coord) coord.textContent = `X:${Math.round(panX)} Y:${Math.round(panY)}`;
+        }
+        function applyTransform() { document.getElementById('zoomed-img').style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${scale})`; updateZoomMassHUD(); }
+        function adjustZoom(delta) { scale = Math.min(Math.max(1, scale + delta), 8); if (scale === 1) { panX = 0; panY = 0; } applyTransform(); }
+        function resetZoom() { scale = 1; panX = 0; panY = 0; applyTransform(); }
+        function setupZoomGestures() {
+            const container = document.getElementById('zoom-container');
+            container.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 2) { isDragging = false; startDist = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY); startScale = scale; }
+                else if (e.touches.length === 1) { isDragging = true; startX = e.touches[0].pageX - panX; startY = e.touches[0].pageY - panY; }
+            }, { passive: false });
+            container.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                if (e.touches.length === 2) { const dist = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY); scale = Math.min(Math.max(1, startScale * (dist / startDist)), 8); applyTransform(); }
+                else if (e.touches.length === 1 && isDragging) { panX = e.touches[0].pageX - startX; panY = e.touches[0].pageY - startY; applyTransform(); }
+            }, { passive: false });
+            container.addEventListener('touchend', (e) => { if (e.touches.length === 0) isDragging = false; });
+            container.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') return; isDragging = true; activePointerId = e.pointerId; startX = e.clientX - panX; startY = e.clientY - panY; container.setPointerCapture(e.pointerId); });
+            container.addEventListener('pointermove', (e) => { if (!isDragging || e.pointerId !== activePointerId) return; panX = e.clientX - startX; panY = e.clientY - startY; applyTransform(); });
+            container.addEventListener('pointerup', (e) => { if (e.pointerId === activePointerId) { isDragging = false; activePointerId = null; } });
+            container.addEventListener('wheel', (e) => { e.preventDefault(); adjustZoom(e.deltaY < 0 ? 0.35 : -0.35); }, { passive: false });
+        }
+    </script>
+</body>
+</html>
